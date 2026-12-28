@@ -1,0 +1,84 @@
+{
+  "version": "2.0",
+  "default_model": "qwen-flash",
+  "reflection_model": "qwen-flash",
+  "providers": {
+    "dashscope": {
+      "type": "openai_compatible",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "api_key_env": "DASHSCOPE_API_KEY",
+      "timeout": 60,
+      "max_retries": 0
+    },
+    "deepseek": {
+      "type": "deepseek",
+      "base_url": "https://api.deepseek.com/v1",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "timeout": 120,
+      "max_retries": 0,
+      "use_responses_api": false,
+      "preserve_reasoning_content": true
+    }
+  },
+  "embedding": {
+    "provider": "dashscope",
+    "model_name": "text-embedding-v4",
+    "dimensions": 1024,
+    "timeout": 20,
+    "api_key_env": "DASHSCOPE_API_KEY"
+  },
+  "roles": {
+    "analyst": "qwen-flash",
+    "researcher": "qwen-flash",
+    "research_manager": "qwen-flash",
+    "risk_analyst": "qwen-flash",
+    "risk_manager": "qwen-flash",
+    "final_brief": "qwen-flash"
+  },
+  "models": {
+    "qwen-flash": {
+      "provider": "dashscope",
+      "model_name": "qwen-flash",
+      "enabled": true,
+      "capabilities": ["chat", "tool_calling"],
+      "context_window": null,
+      "temperature": 0.2,
+      "max_tokens": 6000,
+      "token_param": "max_completion_tokens",
+      "timeout": 60,
+      "max_retries": 0,
+      "pricing": {
+        "currency": "CNY",
+        "input_price_per_1k": 0.00015,
+        "output_price_per_1k": 0.0015,
+        "cached_input_price_per_1k": null,
+        "reasoning_output_price_per_1k": null,
+        "pricing_version": "2026-12-27-configured-estimate",
+        "pricing_note": "configured_estimate_not_supplier_bill"
+      }
+    },
+    "deepseek-v4-flash": {
+      "provider": "deepseek",
+      "model_name": "deepseek-v4-flash",
+      "enabled": true,
+      "capabilities": ["chat", "tool_calling", "reasoning"],
+      "context_window": null,
+      "temperature": 0.2,
+      "max_tokens": 4000,
+      "token_param": "max_completion_tokens",
+      "thinking": true,
+      "reasoning_effort": "high",
+      "timeout": 120,
+      "max_retries": 0,
+      "pricing": {
+        "currency": "CNY",
+        "input_price_per_1k": null,
+        "output_price_per_1k": null,
+        "cached_input_price_per_1k": null,
+        "reasoning_output_price_per_1k": null,
+        "pricing_version": "not_configured",
+        "pricing_note": "configured_estimate_not_supplier_bill"
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+# secrets and local configuration
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# node
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+node_modules/
+
+# runtime data and logs
+logs/
+data/
+# Keep only the data access package sources, never local datasets.
+!research_engine/data/
+research_engine/data/*
+!research_engine/data/*.py
+temp/
+.tmp/
+*.log
+*.sqlite
+*.db
+mongo-data/
+redis-data/
+
+# editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.screenshots/
+eval_results/

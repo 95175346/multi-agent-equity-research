@@ -1,0 +1,115 @@
+name: equity-research-community
+
+services:
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    restart: unless-stopped
+    command: ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment: &research-runtime
+      PROMPT_BOOTSTRAP_PROFILE: ${PROMPT_BOOTSTRAP_PROFILE:-community}
+      PROMPT_ADMIN_KEY: ${PROMPT_ADMIN_KEY:-}
+      APP_NAME: ${APP_NAME:-多智能体投研协作平台}
+      MONGODB_URI: ${DOCKER_MONGODB_URI:-mongodb://mongo:27017}
+      MONGODB_DATABASE: ${MONGODB_DATABASE:-equity_community}
+      REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379/0}
+      RESEARCH_API_KEY: ${RESEARCH_API_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3016,http://127.0.0.1:3016}
+      MODEL_CONFIG_PATH: /app/config/models.json
+      MARKET_ANALYST_LOOKBACK_DAYS: ${MARKET_ANALYST_LOOKBACK_DAYS:-60}
+      RESEARCH_DEMO_MODE: ${RESEARCH_DEMO_MODE:-true}
+      QUEUE_VISIBILITY_TIMEOUT_SECONDS: ${QUEUE_VISIBILITY_TIMEOUT_SECONDS:-300}
+      QUEUE_MAX_ATTEMPTS: ${QUEUE_MAX_ATTEMPTS:-3}
+      QUEUE_POLL_INTERVAL_SECONDS: ${QUEUE_POLL_INTERVAL_SECONDS:-1.0}
+      QUEUE_CLEANUP_INTERVAL_SECONDS: ${QUEUE_CLEANUP_INTERVAL_SECONDS:-30.0}
+      AKSHARE_ENABLED: ${AKSHARE_ENABLED:-true}
+      AKSHARE_TIMEOUT_SECONDS: ${AKSHARE_TIMEOUT_SECONDS:-15}
+      AKSHARE_MAX_RETRIES: ${AKSHARE_MAX_RETRIES:-0}
+      DATA_QUOTE_LOOKBACK_DAYS: ${DATA_QUOTE_LOOKBACK_DAYS:-1861}
+      DATA_FINANCIAL_YEARS: ${DATA_FINANCIAL_YEARS:-5}
+      DATA_NEWS_WINDOW_DAYS: ${DATA_NEWS_WINDOW_DAYS:-7}
+      AGENT_EVAL_PRODUCTION_ENABLED: ${AGENT_EVAL_PRODUCTION_ENABLED:-false}
+      AGENT_EVAL_SAMPLE_RATE: ${AGENT_EVAL_SAMPLE_RATE:-0}
+      AGENT_EVAL_DAILY_LIMIT: ${AGENT_EVAL_DAILY_LIMIT:-0}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    volumes:
+      - ./config:/app/config:ro
+    ports:
+      - "${BACKEND_PORT:-127.0.0.1:8016}:8000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    restart: unless-stopped
+    command: ["python", "-m", "worker.app"]
+    environment:
+      <<: *research-runtime
+      EVAL_JUDGE_PROVIDER: ${EVAL_JUDGE_PROVIDER:-}
+      EVAL_JUDGE_MODEL: ${EVAL_JUDGE_MODEL:-}
+      EVAL_JUDGE_API_KEY: ${EVAL_JUDGE_API_KEY:-}
+      EVAL_JUDGE_BASE_URL: ${EVAL_JUDGE_BASE_URL:-}
+    volumes:
+      - ./config:/app/config:ro
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-127.0.0.1:3016}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  mongo_data:
+  redis_data:
